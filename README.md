@@ -1,6 +1,6 @@
 # Mindful Journal
 
-[![CI](https://github.com/amanda-park/mindful-journal/actions/workflows/ci.yml/badge.svg)](https://github.com/amanda-park/mindful-journal/actions/workflows/ci.yml)
+[![CI](https://github.com/amanda-park/Mindful-Journal/actions/workflows/ci.yml/badge.svg)](https://github.com/amanda-park/Mindful-Journal/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -75,8 +75,8 @@ You need Python 3.10+. A local model runtime is optional if you only want to wri
 entries.
 
 ```bash
-git clone https://github.com/amanda-park/mindful-journal.git
-cd mindful-journal
+git clone https://github.com/amanda-park/Mindful-Journal.git
+cd Mindful-Journal
 
 python -m venv .venv
 source .venv/bin/activate        # macOS / Linux
