@@ -1,0 +1,45 @@
+"""
+Curated journaling prompts for emotional reflection and self-discovery.
+
+Prompts are intentionally varied in shape: some are one concrete question,
+some are sentence stems, some ask for a snapshot. One is chosen per day.
+"""
+
+JOURNALING_PROMPTS = [
+    "What took up the most space in your head today?",
+    "Name one thing that went right, and what you did that helped it happen.",
+    "What are you avoiding right now? What is the smallest version of it?",
+    "Who did you think about today, and what did that bring up?",
+    "Finish this sentence: I wish someone had told me ___ today.",
+    "What felt heavier than it needed to? What would have made it lighter?",
+    "Where did you push past a limit today, and was it worth it?",
+    "What is one thing you would like to leave behind from this week?",
+    "Describe a moment from today in one sentence, then name how you felt in three words.",
+    "What would \"good enough\" look like for the thing you are behind on?",
+    "What did your body tell you today that you ignored?",
+    "What is a small thing you are looking forward to?",
+    "Write the message you have been carrying around but have not sent.",
+    "What did you say yes to recently that you wish you had said no to?",
+    "What is one assumption you are making about someone else right now?",
+    "When did you feel most like yourself today?",
+    "What story are you telling yourself about why this is happening?",
+    "What would you try if you knew it did not have to be perfect?",
+    "Name something you are proud of that you have not told anyone.",
+    "What do you need tomorrow that you did not get today?",
+    "What has been on your mind that you have not said out loud yet?",
+    "Describe today as a weather report.",
+    "What boundary do you want to hold better this week?",
+    "What did you notice about someone else today that you appreciated?",
+    "What are you waiting for? What would you do if you stopped waiting?",
+    "What is the kindest explanation for something that annoyed you today?",
+    "What did you learn about yourself this week?",
+    "What is one thing you can make easier tomorrow?",
+    "When did you feel close to someone today?",
+    "What thought have you had more than once today?",
+    "What are you inside of right now that you could step back and look at?",
+    "What might this pattern be protecting you from?",
+    "If part of you is loyal to this habit, what is it trying to keep safe?",
+    "What would change if you took both your view and theirs seriously at once?",
+    "What assumption would you have to test to move toward what matters?",
+    "When did you feel most like the author of your own choices this week?",
+]
