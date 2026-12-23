@@ -73,6 +73,27 @@ def test_find_similar_ranks_and_thresholds(tmp_path):
     assert store.find_similar([], k=2) == []
 
 
+def test_find_similar_can_filter_by_embedding_model(tmp_path):
+    store = MemoryStore(tmp_path / "journal.db")
+    store.save_entry(
+        "old model",
+        embedding=[1.0, 0.0],
+        embedding_model="nomic-embed-text:latest",
+        created_at=_iso(2),
+    )
+    store.save_entry(
+        "new model",
+        embedding=[0.9, 0.1],
+        embedding_model="embeddinggemma-2",
+        created_at=_iso(1),
+    )
+
+    results = store.find_similar(
+        [1.0, 0.0], embedding_model="embeddinggemma-2", min_similarity=0.3
+    )
+    assert [item["entry"] for item in results] == ["new model"]
+
+
 def test_practice_loop_status_updates(tmp_path):
     store = MemoryStore(tmp_path / "journal.db")
     first_id = store.save_entry(

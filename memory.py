@@ -275,13 +275,18 @@ class MemoryStore:
             )
             return cursor.rowcount > 0
 
-    def find_similar(self, embedding, k=2, min_similarity=0.35):
+    def find_similar(self, embedding, k=2, min_similarity=0.35, embedding_model=None):
         if not embedding:
             return []
-        rows = self._read(
+        query = (
             "SELECT id, created_at, entry, summary, micro_practice, practice_status, "
             "embedding FROM entries WHERE embedding IS NOT NULL"
         )
+        params = ()
+        if embedding_model:
+            query += " AND embedding_model = ?"
+            params = (embedding_model,)
+        rows = self._read(query, params)
         scored = []
         for row in rows:
             vector = _unpack_vector(row.pop("embedding"))

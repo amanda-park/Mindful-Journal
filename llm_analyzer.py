@@ -15,6 +15,7 @@ from local_llm import (
     OpenAICompatibleClient,
     resolve_backend_name,
     resolve_base_url,
+    resolve_embed_base_url,
     resolve_timeout,
 )
 from safety import detect_crisis_language
@@ -391,18 +392,28 @@ def _strip_plain_text(content):
     return text
 
 
+def _embedding_input(model, text):
+    """Apply task prefixes required by models trained with them."""
+    name = (model or "").strip().lower().split(":", 1)[0]
+    if name.startswith(("embeddinggemma-2", "embeddinggemma2")):
+        return f"task: sentence similarity | query: {text}"
+    return text
+
+
 class LLMAnalyzer:
     def __init__(self, model_name=None, backend=None, base_url=None, tone=None, length=None):
         """Initialize the analyzer against Ollama or an OpenAI-compatible local server."""
         self.backend = resolve_backend_name(backend)
         self.backend_label = BACKEND_LABELS.get(self.backend, self.backend)
         self.base_url = resolve_base_url(self.backend, base_url)
+        self.embed_base_url = resolve_embed_base_url(self.backend, self.base_url)
         self.model_name = model_name or self._configured_model()
         self.tone = normalize_tone(tone or os.getenv("JOURNAL_TONE") or DEFAULT_TONE)
         self.length = normalize_length(
             length or os.getenv("JOURNAL_LENGTH") or DEFAULT_LENGTH
         )
         self.client = None
+        self.embed_client = None
         self._embed_model_resolved = False
         self._embed_model_name = None
 
@@ -414,8 +425,17 @@ class LLMAnalyzer:
                     api_key=api_key,
                     timeout=resolve_timeout(),
                 )
+                self.embed_client = self.client
+                if self.embed_base_url != self.base_url:
+                    embed_api_key = os.getenv("LLM_EMBED_API_KEY") or api_key
+                    self.embed_client = OpenAICompatibleClient(
+                        base_url=self.embed_base_url,
+                        api_key=embed_api_key,
+                        timeout=resolve_timeout(),
+                    )
             else:
                 self.client = ollama.Client()
+                self.embed_client = self.client
             available_models = self._fetch_models()
         except Exception as e:
             if self.backend == "openai":
@@ -562,7 +582,13 @@ class LLMAnalyzer:
             return self._embed_model_name
         self._embed_model_resolved = True
 
-        available = self.get_available_models()
+        if self.backend == "openai" and self.embed_client is not self.client:
+            try:
+                available = self.embed_client.list_models()
+            except Exception:
+                available = []
+        else:
+            available = self.get_available_models()
         configured = os.getenv("LLM_EMBED_MODEL") or os.getenv("OLLAMA_EMBED_MODEL")
         chosen = None
 
@@ -586,6 +612,9 @@ class LLMAnalyzer:
                 if chosen:
                     break
 
+        if chosen is None and configured and not available:
+            chosen = configured
+
         self._embed_model_name = chosen
         return chosen
 
@@ -595,7 +624,9 @@ class LLMAnalyzer:
         if not model or not text or not text.strip():
             return None
         try:
-            response = self.client.embed(model=model, input=text)
+            response = self.embed_client.embed(
+                model=model, input=_embedding_input(model, text)
+            )
             if isinstance(response, dict):
                 embeddings = response.get("embeddings")
             else:

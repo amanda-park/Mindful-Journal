@@ -10,6 +10,7 @@ from local_llm import (
     OpenAICompatibleClient,
     resolve_backend_name,
     resolve_base_url,
+    resolve_embed_base_url,
 )
 
 
@@ -70,6 +71,19 @@ def test_resolve_base_url_defaults(monkeypatch):
     assert resolve_base_url("openai") == "http://localhost:8080/v1"
     monkeypatch.setenv("OLLAMA_HOST", "localhost:11434")
     assert resolve_base_url("ollama") == "http://localhost:11434"
+
+
+def test_resolve_embed_base_url_falls_back_and_overrides(monkeypatch):
+    assert resolve_embed_base_url("openai", "http://localhost:8080/v1") == (
+        "http://localhost:8080/v1"
+    )
+    monkeypatch.setenv("LLM_EMBED_BASE_URL", "http://localhost:8081/v1/")
+    assert resolve_embed_base_url("openai", "http://localhost:8080/v1") == (
+        "http://localhost:8081/v1"
+    )
+    assert resolve_embed_base_url("ollama", "http://localhost:11434") == (
+        "http://localhost:11434"
+    )
 
 
 def test_openai_client_lists_models(monkeypatch):
@@ -318,3 +332,59 @@ def test_llm_analyzer_openai_no_models_is_clear(monkeypatch):
     monkeypatch.setattr(llm_analyzer, "OpenAICompatibleClient", EmptyClient)
     with pytest.raises(Exception, match="No models available"):
         llm_analyzer.LLMAnalyzer()
+
+
+def test_llm_analyzer_trusts_configured_embed_model_when_listing_fails(monkeypatch):
+    class UnlistedEmbedClient(FakeOpenAICompatClient):
+        def list_models(self):
+            if self.base_url == "http://localhost:8081/v1":
+                raise ConnectionError("listing unsupported")
+            return ["qwen4-35b-a3b"]
+
+    monkeypatch.setenv("LLM_BACKEND", "openai")
+    monkeypatch.setenv("LLM_BASE_URL", "http://localhost:8080/v1")
+    monkeypatch.setenv("LLM_EMBED_BASE_URL", "http://localhost:8081/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen4-35b-a3b")
+    monkeypatch.setenv("LLM_EMBED_MODEL", "embeddinggemma-2")
+    monkeypatch.setattr(llm_analyzer, "OpenAICompatibleClient", UnlistedEmbedClient)
+
+    analyzer = llm_analyzer.LLMAnalyzer()
+
+    assert analyzer.embedding_model_name() == "embeddinggemma-2"
+    assert analyzer.embed_text("I felt anxious.") == [0.5, 0.5]
+
+
+def test_llm_analyzer_uses_separate_embedding_endpoint_and_prefix(monkeypatch):
+    class SeparateEmbedClient(FakeOpenAICompatClient):
+        def list_models(self):
+            if self.base_url == "http://localhost:8081/v1":
+                return ["embeddinggemma-2"]
+            return ["qwen4-35b-a3b"]
+
+    monkeypatch.setenv("LLM_BACKEND", "openai")
+    monkeypatch.setenv("LLM_BASE_URL", "http://localhost:8080/v1")
+    monkeypatch.setenv("LLM_EMBED_BASE_URL", "http://localhost:8081/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen4-35b-a3b")
+    monkeypatch.setenv("LLM_EMBED_MODEL", "embeddinggemma-2")
+    monkeypatch.setattr(llm_analyzer, "OpenAICompatibleClient", SeparateEmbedClient)
+
+    analyzer = llm_analyzer.LLMAnalyzer()
+
+    assert analyzer.base_url == "http://localhost:8080/v1"
+    assert analyzer.embed_base_url == "http://localhost:8081/v1"
+    assert analyzer.model_name == "qwen4-35b-a3b"
+    assert analyzer.embedding_model_name() == "embeddinggemma-2"
+    assert analyzer.embed_text("I felt anxious.") == [0.5, 0.5]
+    chat_client = analyzer.client
+    embed_client = analyzer.embed_client
+    assert chat_client is not embed_client
+    assert chat_client.base_url == "http://localhost:8080/v1"
+    assert embed_client.base_url == "http://localhost:8081/v1"
+    assert embed_client.embed_calls == [
+        {
+            "model": "embeddinggemma-2",
+            "input": "task: sentence similarity | query: I felt anxious.",
+        }
+    ]
+    analyzer.analyze_entry("Today I felt anxious about work.")
+    assert chat_client.chat_json_calls[0]["model"] == "qwen4-35b-a3b"

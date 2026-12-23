@@ -420,7 +420,7 @@ def collect_past_context(entry, analyzer):
         embedding = analyzer.embed_text(entry)
         embedding_model = analyzer.embedding_model_name()
         if embedding:
-            related = memory.find_similar(embedding, k=2)
+            related = memory.find_similar(embedding, k=2, embedding_model=embedding_model)
             if related:
                 lines = ["Possibly related past entries (for continuity only):"]
                 for item in related:

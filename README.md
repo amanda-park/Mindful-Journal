@@ -118,9 +118,24 @@ export LLM_BACKEND=openai
 export LLM_BASE_URL=http://localhost:1234/v1   # LM Studio default
 export LLM_MODEL=your-loaded-model-id           # optional; first model is used if unset
 # export LLM_API_KEY=local                      # only if your server requires a token
-export LLM_EMBED_MODEL=nomic-embed-text         # optional
+export LLM_EMBED_MODEL=embeddinggemma-2         # optional
+# export LLM_EMBED_BASE_URL=http://localhost:8081/v1  # optional separate embedding server
 streamlit run app.py
 ```
+
+If your chat server swaps models (for example llama-swap) and you want related-entry embeddings to
+stay available, run a separate small embedding server on another port and set `LLM_EMBED_BASE_URL`.
+For llama.cpp, start a dedicated CPU embedding server so it does not compete for chat VRAM; for
+example:
+
+```bash
+llama-server -m embeddinggemma-2-Q8_0.gguf --alias embeddinggemma-2 --host 127.0.0.1 --port 8081 \
+  --embeddings --pooling mean --embd-normalize 2 -ngl 0 -c 8192
+```
+
+Then point `LLM_EMBED_BASE_URL` at `http://127.0.0.1:8081/v1` and `LLM_EMBED_MODEL` at
+`embeddinggemma-2`. EmbeddingGemma 2 uses a symmetric similarity task prefix, which Mindful Journal
+adds automatically for that model. Existing legacy `ollama` settings remain supported.
 
 | Runtime | Typical `LLM_BASE_URL` |
 | --- | --- |
@@ -144,7 +159,9 @@ starting point.
 | `LLM_BASE_URL` | `http://localhost:1234/v1` | Base URL for an OpenAI-compatible server. |
 | `LLM_MODEL` | auto-detected | Chat model on an OpenAI-compatible server. |
 | `LLM_EMBED_MODEL` | auto-detected | Embedding model for related entries. |
+| `LLM_EMBED_BASE_URL` | `LLM_BASE_URL` | Optional separate OpenAI-compatible embedding endpoint. |
 | `LLM_API_KEY` | unset | Optional bearer token for a local server. Sent only to that server. |
+| `LLM_EMBED_API_KEY` | `LLM_API_KEY` | Optional bearer token for a separate embedding endpoint. |
 | `LLM_TIMEOUT` | `180` | Request timeout in seconds. |
 | `OLLAMA_MODEL` | `gemma4` | Chat model for Ollama. |
 | `OLLAMA_EMBED_MODEL` | auto-detected | Embedding model for Ollama. |

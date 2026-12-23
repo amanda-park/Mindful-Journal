@@ -72,6 +72,19 @@ def resolve_base_url(backend, base_url=None):
     return configured.rstrip("/")
 
 
+def resolve_embed_base_url(backend, base_url=None, embed_base_url=None):
+    """Return the base URL for embeddings, falling back to the chat server."""
+    if backend != "openai":
+        return base_url
+    configured = (
+        embed_base_url
+        or os.getenv("LLM_EMBED_BASE_URL")
+        or os.getenv("OPENAI_EMBED_BASE_URL")
+        or base_url
+    )
+    return configured.rstrip("/")
+
+
 def resolve_timeout():
     raw = os.getenv("LLM_TIMEOUT", "180")
     try:
